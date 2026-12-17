@@ -15,7 +15,7 @@ pacman -S --needed base-devel mingw-w64-ucrt-x86_64-toolchain \
   mingw-w64-ucrt-x86_64-boost mingw-w64-ucrt-x86_64-gmp \
   mingw-w64-ucrt-x86_64-lua51 mingw-w64-ucrt-x86_64-libxml2 \
   mingw-w64-ucrt-x86_64-sqlite3 \
-  mingw-w64-ucrt-x86_64-mariadb-connector-c \
+  mingw-w64-ucrt-x86_64-libmariadbclient \
   mingw-w64-ucrt-x86_64-pkgconf
 ```
 

@@ -174,7 +174,7 @@ jobs:
             mingw-w64-ucrt-x86_64-lua51
             mingw-w64-ucrt-x86_64-libxml2
             mingw-w64-ucrt-x86_64-sqlite3
-            mingw-w64-ucrt-x86_64-mariadb-connector-c
+            mingw-w64-ucrt-x86_64-libmariadbclient
             mingw-w64-ucrt-x86_64-pkgconf
 
       - name: Verify Windows x64 build dependencies
