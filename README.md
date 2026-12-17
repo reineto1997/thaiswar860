@@ -98,6 +98,81 @@ quadro **Best Fraggers Online** também mostra apenas personagens humanos. Isso
 altera somente a apresentação do site; a contagem do protocolo do servidor não
 é mascarada.
 
+Os bots magos também foram ajustados para usar `utamo vita` somente quando
+estiverem com 20% de vida ou menos: a tentativa ocorre com chance de 1 em 3,
+avaliada a cada cinco ciclos do bot. Isso reduz o uso contínuo de magic shield
+e torna possível derrotá-los sem depender sempre de ajuda.
+
+## Regras de guerra e bots
+
+O servidor tem uma configuração de guerra voltada a personagens entre os
+níveis **75 e 150**. Os limites estão em
+`thaiswar_860_bots_working/data/lib/106-war.lua`; as vocações e magias ficam em
+`data/XML/vocations.xml` e `data/spells/spells.xml`. A lógica de cura dos bots,
+incluindo as quantidades de vida/mana restauradas e seus intervalos, fica em
+`data/lib/105-bot_nowy.lua`.
+
+Na guerra, o personagem é teleportado para um templo imediatamente ao morrer,
+sem precisar sair e entrar de novo. O servidor registra frags, mortes e
+assists e calcula experiência de acordo com dano, nível e histórico. Há
+proteções contra farm: mortes entre personagens no mesmo IP não dão
+experiência, e limites por IP/conta reduzem ou bloqueiam ganhos repetidos.
+Personagens iniciantes ou com muitas mortes em relação aos frags também recebem
+menos experiência.
+
+Os bots são controlados por `data/globalevents/scripts/botmanager.lua`: 200
+personagens são carregados na inicialização; o gerenciador mantém uma meta
+variável de **20 a 100 jogadores no total** (jogadores humanos mais bots) e
+altera até três bots por ciclo, executado a cada segundo. Bots desativados não
+são desconectados: são movidos para uma posição reservada no mapa e deixam de
+contar como online.
+
+O comportamento dos bots inclui:
+
+- cura e recuperação de mana simulando poções, sem consumir itens, com
+  intervalos; ataques e curas variam conforme a vocação;
+- seleção de alvos próximos, ignorando situações inválidas e verificando
+  caminho ou linha de visão para atacar;
+- patrulha por rotas e escadas configuradas para o mapa, cooperação para focar
+  alvos e fuga com magia de velocidade e cura quando estão sob pressão;
+- uso de `utamo vita` pelos magos somente em estado crítico, conforme a regra
+  descrita acima.
+
+**Limitações conhecidas:** os ataques são executados por scripts de combate;
+os bots não consomem runas físicas do inventário. Não encontrei uma rotina
+dedicada de anti-paralyze com atraso aleatório. As rotas e escadas usam
+coordenadas do mapa atual e precisam ser revistas quando o mapa for trocado.
+O projeto não mede nem garante um limite de bots ou consumo de CPU/RAM; faça
+testes no seu ambiente antes de aumentar a população.
+
+## Reposicionar todos os personagens no templo
+
+Se trocar o mapa e quiser que todos os personagens existentes apareçam no
+templo no próximo login, use `scripts/reset-player-positions.sql`. Isso altera
+somente cidade e posição; níveis, itens e habilidades são preservados.
+
+1. Pare o servidor com `Ctrl+C` no terminal em que ele está rodando.
+2. Faça backup do banco:
+
+   ```sh
+   sudo mariadb-dump warots > "$HOME/warots-antes-de-mudar-posicoes.sql"
+   ```
+
+3. Abra `scripts/reset-player-positions.sql` e troque `town_id = 1` pelo ID de
+   uma cidade existente no mapa novo.
+4. Importe o arquivo pelo terminal do Ubuntu/WSL:
+
+   ```sh
+   sudo mariadb warots < scripts/reset-player-positions.sql
+   ```
+
+As coordenadas `0,0,0` fazem este servidor usar o templo da cidade selecionada
+quando cada personagem entrar novamente. Se quiser definir coordenadas
+específicas, edite `posx`, `posy` e `posz` no arquivo e use um ponto válido no
+mapa. Faça isso com o servidor parado para evitar que ele salve as posições
+antigas por cima da alteração. Para outro banco ou instalação Linux nativa,
+ajuste o nome do banco no comando de importação.
+
 ### Problemas comuns
 
 - **`Permission denied` ou erro do `sudo`:** execute os comandos no Ubuntu/WSL
