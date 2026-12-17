@@ -1,4 +1,4 @@
---[[
+--[=[
 TYPE_GO_TO = 1
 TYPE_STEP_TO = 2
 
@@ -257,4 +257,4 @@ function castBestHealingSpell(cid)
 	
 	end
 end
-]]
+]=]
