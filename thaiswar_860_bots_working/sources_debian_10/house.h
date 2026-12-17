@@ -19,7 +19,7 @@
 #define __HOUSE__
 #include "otsystem.h"
 
-#include <boost/regex.hpp>
+#include <regex>
 #include <boost/unordered_set.hpp>
 
 #include "position.h"
@@ -76,7 +76,7 @@ class AccessList
 		typedef boost::unordered_set<uint32_t> PlayerList;
 		typedef std::list<std::pair<uint32_t, int32_t> > GuildList;
 		typedef std::list<std::string> ExpressionList;
-		typedef std::list<std::pair<boost::regex, bool> > RegExList;
+		typedef std::list<std::pair<std::regex, bool> > RegExList;
 
 		std::string list;
 		PlayerList playerList;

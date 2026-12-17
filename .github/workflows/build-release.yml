@@ -182,7 +182,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(uname -m)" = x86_64
-          find "$MSYSTEM_PREFIX/lib" -maxdepth 1 -type f -name 'libboost*' -printf '%f\n' | sort
           pkg-config --exists libxml-2.0 lua5.1 libmariadb sqlite3
           make -f Makefile.win check-dependencies
 

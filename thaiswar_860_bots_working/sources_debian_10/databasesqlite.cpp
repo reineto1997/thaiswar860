@@ -16,7 +16,6 @@
 ////////////////////////////////////////////////////////////////////////
 #include "otpch.h"
 #include <iostream>
-#include <boost/regex.hpp>
 
 #include "database.h"
 #include "databasesqlite.h"
@@ -161,8 +160,16 @@ std::string DatabaseSQLite::escapeString(const std::string &s)
 	delete[] output;
 
 	//escape % and _ because we are using LIKE operator.
-	r = boost::regex_replace(r, boost::regex("%"), "\\%");
-	r = boost::regex_replace(r, boost::regex("_"), "\\_");
+	std::string escaped;
+	escaped.reserve(r.size() * 2);
+	for(std::string::const_iterator it = r.begin(); it != r.end(); ++it)
+	{
+		if(*it == '%' || *it == '_')
+			escaped += '\\';
+
+		escaped += *it;
+	}
+	r.swap(escaped);
 	if(r[r.length() - 1] != '\'')
 		r += "'";
 

@@ -6,7 +6,7 @@ SOURCES := $(filter-out ../admin.cpp ../databaseodbc.cpp ../databasepgsql.cpp \
 	../gameservers.cpp ../mounts.cpp ../protocolhttp.cpp,$(wildcard ../*.cpp))
 OBJECTS := $(patsubst ../%.cpp,$(BUILD_DIR)/%.o,$(SOURCES))
 PKG_MODULES := libxml-2.0 lua5.1 libmariadb sqlite3
-BOOST_LIBS := -lboost_thread-mt -lboost_regex-mt \
+BOOST_LIBS := -lboost_thread-mt \
 	-lboost_filesystem-mt -lboost_date_time-mt -lboost_chrono-mt -lboost_atomic-mt
 
 CPPFLAGS += -I.. -D__CONSOLE__ -DWINDOWS -DWIN32_LEAN_AND_MEAN -DNOMINMAX \

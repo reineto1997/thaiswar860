@@ -33,7 +33,6 @@
 #include <boost/config.hpp>
 #include <boost/function.hpp>
 #include <boost/bind.hpp>
-#include <boost/regex.hpp>
 #include <boost/tokenizer.hpp>
 
 //otserv

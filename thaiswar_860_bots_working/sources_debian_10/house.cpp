@@ -504,13 +504,13 @@ bool AccessList::parseList(const std::string& _list)
 bool AccessList::isInList(const Player* player)
 {
 	std::string name = player->getName();
-	boost::cmatch what;
+	std::cmatch what;
 	try
 	{
 		toLowerCaseString(name);
 		for(RegExList::iterator it = regExList.begin(); it != regExList.end(); ++it)
 		{
-			if(boost::regex_match(name.c_str(), what, it->first))
+			if(std::regex_match(name.c_str(), what, it->first))
 				return it->second;
 		}
 	}
@@ -591,10 +591,10 @@ bool AccessList::addExpression(const std::string& expression)
 			if(outExp.substr(0, 1) == "!")
 			{
 				if(outExp.length() > 1)
-					regExList.push_front(std::make_pair(boost::regex(outExp.substr(1)), false));
+					regExList.push_front(std::make_pair(std::regex(outExp.substr(1)), false));
 			}
 			else
-				regExList.push_back(std::make_pair(boost::regex(outExp), true));
+				regExList.push_back(std::make_pair(std::regex(outExp), true));
 		}
 	}
 	catch(...) {}
