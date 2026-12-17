@@ -153,6 +153,139 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  windows-build:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel
+            rsync
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-gmp
+            mingw-w64-ucrt-x86_64-lua51
+            mingw-w64-ucrt-x86_64-libxml2
+            mingw-w64-ucrt-x86_64-sqlite3
+            mingw-w64-ucrt-x86_64-mariadb-connector-c
+            mingw-w64-ucrt-x86_64-pkgconf
+
+      - name: Verify Windows x64 build dependencies
+        working-directory: thaiswar_860_bots_working/sources_debian_10/dev-cpp
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          pkg-config --exists libxml-2.0 lua5.1 libmariadb sqlite3
+          make -f Makefile.win check-dependencies
+
+      - name: Compile and smoke-test Windows server
+        working-directory: thaiswar_860_bots_working/sources_debian_10/dev-cpp
+        run: |
+          set -euo pipefail
+          make -f Makefile.win -j2
+          objdump -f build/theforgottenserver.exe |
+            grep -q 'architecture: i386:x86-64'
+          ./build/theforgottenserver.exe --help | grep -q 'Usage:'
+          ./build/theforgottenserver.exe --version | grep -q 'version'
+
+      - name: Assemble portable Windows server ZIP
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          package_dir=dist/server
+          mkdir -p "$package_dir/bin"
+          cp thaiswar_860_bots_working/sources_debian_10/dev-cpp/build/theforgottenserver.exe \
+            "$package_dir/bin/"
+          sed -E \
+            -e 's/^[[:space:]]*sqlType = "sqlite"/\tsqlType = "mysql"/' \
+            -e 's/^[[:space:]]*sqlDatabase = "theforgottenserver"/\tsqlDatabase = "warots"/' \
+            -e 's/^([[:space:]]*sqlPass[[:space:]]*=[[:space:]]*).*/\1"CHANGE_ME"/' \
+            thaiswar_860_bots_working/sources_debian_10/config.lua \
+            > "$package_dir/config.lua"
+          grep -q 'sqlType = "mysql"' "$package_dir/config.lua"
+          grep -q 'sqlDatabase = "warots"' "$package_dir/config.lua"
+          grep -q 'sqlPass = "CHANGE_ME"' "$package_dir/config.lua"
+          rsync -a \
+            --exclude='/data/logs/***' \
+            --exclude='*.s3db' \
+            thaiswar_860_bots_working/data \
+            thaiswar_860_bots_working/mods \
+            thaiswar_860_bots_working/schemas \
+            "$package_dir/"
+          cp docs/windows-installation.md "$package_dir/README-Windows.md"
+
+          binary="$package_dir/bin/theforgottenserver.exe"
+          declare -A copied_dlls=()
+          dll_scan=("$binary")
+          for ((index = 0; index < ${#dll_scan[@]}; index++)); do
+            while IFS= read -r dll_name; do
+              dll_path="$(find "$MSYSTEM_PREFIX/bin" -maxdepth 1 -type f \
+                -iname "$dll_name" -print -quit)"
+              if [[ -n "$dll_path" ]]; then
+                dll_key="${dll_name,,}"
+                if [[ -z "${copied_dlls[$dll_key]:-}" ]]; then
+                  cp "$dll_path" "$package_dir/bin/"
+                  copied_dlls["$dll_key"]=1
+                  dll_scan+=("$dll_path")
+                fi
+              fi
+            done < <(objdump -p "${dll_scan[$index]}" |
+              awk '/DLL Name:/ {print $3}')
+          done
+          test "${#copied_dlls[@]}" -gt 0
+
+      - name: Smoke-test packaged executable without MSYS2 DLL search path
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $package = (Resolve-Path "dist/server").Path
+          $exe = Join-Path $package "bin/theforgottenserver.exe"
+          foreach ($argument in @("--help", "--version")) {
+            $start = [System.Diagnostics.ProcessStartInfo]::new()
+            $start.FileName = $exe
+            $start.Arguments = $argument
+            $start.WorkingDirectory = $package
+            $start.UseShellExecute = $false
+            $start.RedirectStandardOutput = $true
+            $start.RedirectStandardError = $true
+            $start.EnvironmentVariables["PATH"] = "$env:WINDIR\System32;$env:WINDIR"
+            $process = [System.Diagnostics.Process]::Start($start)
+            $stdout = $process.StandardOutput.ReadToEnd()
+            $stderr = $process.StandardError.ReadToEnd()
+            $process.WaitForExit()
+            if ($process.ExitCode -ne 0) {
+              throw "$argument failed ($($process.ExitCode)): $stderr"
+            }
+            if ($argument -eq "--help" -and $stdout -notmatch "Usage:") {
+              throw "Windows --help smoke test did not print usage"
+            }
+            if ($argument -eq "--version" -and $stdout -notmatch "version") {
+              throw "Windows --version smoke test did not print version"
+            }
+          }
+
+      - name: Create Windows ZIP
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/server/*" `
+            -DestinationPath "dist/thaiswar-server-windows-x86_64.zip"
+
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: windows-release-assets
+          path: dist/*.zip
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
@@ -172,3 +305,22 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             dist/*.tar.gz \
             --generate-notes --verify-tag
+
+  release-windows:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [release, windows-build]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release-assets
+          path: dist
+
+      - name: Attach validated Windows package
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            dist/*.zip --clobber

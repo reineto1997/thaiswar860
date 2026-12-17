@@ -2,8 +2,10 @@
 
 Este repositório contém um servidor privado para o protocolo Tibia 8.6, o mapa,
 os scripts de jogo e um site antigo para criar contas. Ele **não inclui o
-cliente do jogo**. Se você só quer testar no Windows, siga o guia de WSL abaixo;
-é o caminho mais simples e automatizado.
+cliente do jogo**. Para uma instalação testada no Windows, siga o guia de WSL
+abaixo. A compilação nativa x64 ainda é experimental; consulte
+[`docs/windows-installation.md`](docs/windows-installation.md) e não use um build
+sem validação como servidor de produção.
 
 | Componente | Detalhes |
 | --- | --- |
@@ -26,6 +28,12 @@ manual; este repositório ainda não tem um instalador automático para ela.
 
 **Windows:** use WSL 2 com Ubuntu 24.04. O instalador deste projeto automatiza
 as dependências, a compilação, o banco de dados e o site local.
+
+**Windows nativo x64 (experimental):** há um Makefile para MinGW-w64 UCRT64 e
+um guia de dependências e configuração do MariaDB/MySQL em
+[`docs/windows-installation.md`](docs/windows-installation.md). A build nativa
+ainda não tem um pacote de release validado; o caminho recomendado continua
+sendo o WSL até que a compilação e o smoke test em Windows sejam executados.
 
 ## Windows: instalar e iniciar pelo WSL
 
@@ -224,8 +232,11 @@ usuário MariaDB próprio e importar
 
 ## CI e releases
 
-Pull requests e atualizações em `main` compilam o servidor, verificam PHP, Lua
-e XML, rejeitam credenciais de banco inseguras e testam a importação do schema
-MariaDB e o acesso PDO. Para publicar os pacotes Linux do servidor e do site,
-envie uma tag no formato `v*` (por exemplo, `v0.1.0`); a Action cria o release
-depois que as verificações passam.
+Pull requests e atualizações em `main` compilam o servidor Linux, verificam PHP,
+Lua e XML, rejeitam credenciais de banco inseguras e testam a importação do
+schema MariaDB e o acesso PDO. Para publicar os pacotes Linux do servidor e do
+site, envie uma tag no formato `v*` (por exemplo, `v0.1.0`); a Action cria o
+release Linux continua seguindo esse fluxo. Em tags `v*`, uma Action separada
+compila o servidor Windows x64, empacota suas DLLs e arquivos de dados e só
+anexa o ZIP ao release depois de passar o smoke test nativo em runner Windows.
+Até essa execução passar, não há pacote Windows validado publicado.
