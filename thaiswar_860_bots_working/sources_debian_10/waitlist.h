@@ -18,6 +18,10 @@
 #ifndef __WAITLIST__
 #define __WAITLIST__
 
+#include <list>
+#include <stdint.h>
+#include <string>
+
 struct Wait
 {
 	uint32_t ip;
