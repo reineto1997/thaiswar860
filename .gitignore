@@ -34,3 +34,6 @@
 # Website-generated cache and payment logs
 thaiswar_bots_www_files/cache/DONT_EDIT_*.txt
 thaiswar_bots_www_files/cache/*.log
+
+# Local WSL runtime and generated database credentials
+.wsl/

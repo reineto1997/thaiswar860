@@ -35,6 +35,9 @@ jobs:
           find thaiswar_bots_www_files -type f -name '*.php' -print0 |
             xargs -0 -r -n1 php -l
 
+      - name: Validate WSL scripts
+        run: bash -n scripts/install-wsl.sh scripts/start-wsl.sh
+
       - name: Validate Lua
         run: |
           find thaiswar_860_bots_working thaiswar_bots_www_files \
