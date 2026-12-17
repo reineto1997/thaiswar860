@@ -11,9 +11,18 @@ scripts de guerra/bots e site Gesior 2012.
 | Site | Gesior 2012 em `thaiswar_bots_www_files/` |
 | Portas do jogo | 7171 (login), 7172 (game) |
 
-O código e o site são legados. O CI confirma compilação e sintaxe; não substitui
-teste integrado com banco nem auditoria de segurança. Debian 10 está fora de
-suporte de segurança.
+O código e o site são legados. O CI confirma compilação, sintaxe e um smoke test
+de importação/acesso ao banco; isso não substitui testes completos do site nem
+auditoria de segurança. Debian 10 está fora de suporte de segurança.
+
+## Sistema recomendado
+
+Para instalar diretamente no notebook, recomendo Ubuntu 24.04 LTS: tem suporte
+de longo prazo e as dependências do projeto estão disponíveis nos repositórios
+oficiais. Debian 12 também é uma alternativa estável. No Windows, use WSL 2 com
+Ubuntu 24.04; os scripts abaixo são específicos do WSL e não fazem a instalação
+automática em Linux nativo. Este servidor antigo deve ser tratado como ambiente
+local/de testes, não exposto diretamente à internet.
 
 ## Compilar no Debian/Ubuntu
 
@@ -41,7 +50,8 @@ inicializados separadamente.
 
 ## Instalar no WSL e jogar pelo Windows
 
-Recomendado: WSL 2 com Ubuntu 22.04/24.04 e um usuário com `sudo`. Clone o
+O instalador aceita WSL 2 com Ubuntu 22.04+ ou Debian 12+ e um usuário com
+`sudo`; Ubuntu 24.04 é a opção recomendada. Clone o
 repositório dentro do Linux (por exemplo, em `~/thaiswar860`, não em `/mnt/c`,
 para evitar builds lentos):
 

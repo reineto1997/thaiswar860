@@ -11,6 +11,41 @@ permissions:
   contents: read
 
 jobs:
+  database-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MariaDB and PHP MySQL support
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mariadb-server php-cli php-mysql
+
+      - name: Import schema and verify website database access
+        run: |
+          sudo service mariadb start
+          sudo mariadb -e "CREATE DATABASE warots CHARACTER SET latin1"
+          sudo mariadb warots \
+            < thaiswar_860_bots_working/schemas/warots_with_bots_and_items.sql
+          expected_tables="$(grep -c '^CREATE TABLE IF NOT EXISTS' \
+            thaiswar_860_bots_working/schemas/warots_with_bots_and_items.sql)"
+          actual_tables="$(sudo mariadb --batch --skip-column-names \
+            --execute="SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='warots'")"
+          test "$actual_tables" -eq "$expected_tables"
+          sudo mariadb -e \
+            "CREATE USER 'warots'@'localhost' IDENTIFIED BY 'ci-test-only';
+             GRANT ALL PRIVILEGES ON warots.* TO 'warots'@'localhost';
+             FLUSH PRIVILEGES;"
+          php -r '
+            $db = new PDO("mysql:host=localhost;dbname=warots", "warots", "ci-test-only");
+            $tables = $db->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+            if (count($tables) < 1) {
+              fwrite(STDERR, "No tables visible through the website DB credentials\n");
+              exit(1);
+            }
+            echo "MariaDB import and PDO access succeeded for " . count($tables) . " tables\n";
+          '
+
   build:
     runs-on: ubuntu-22.04
     container: debian:10-slim
@@ -37,6 +72,16 @@ jobs:
 
       - name: Validate WSL scripts
         run: bash -n scripts/install-wsl.sh scripts/start-wsl.sh
+
+      - name: Reject insecure database defaults
+        run: |
+          if grep -nE '^[[:space:]]*sqlUser[[:space:]]*=[[:space:]]*"root"|^[[:space:]]*sqlPass[[:space:]]*=[[:space:]]*""' \
+            thaiswar_860_bots_working/config.lua \
+            thaiswar_860_bots_working/sources_debian_9/config.lua \
+            thaiswar_860_bots_working/sources_debian_10/config.lua; then
+            echo "Unsafe root/blank database credentials found." >&2
+            exit 1
+          fi
 
       - name: Validate Lua
         run: |

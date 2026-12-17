@@ -113,8 +113,8 @@
 	sqlType = "sqlite"
 	sqlHost = "localhost"
 	sqlPort = 3306
-	sqlUser = "root"
-	sqlPass = ""
+	sqlUser = "warots"
+	sqlPass = "CHANGE_ME"
 	sqlDatabase = "theforgottenserver"
 	sqlFile = "forgottenserver.s3db"
 	sqlKeepAlive = 0
