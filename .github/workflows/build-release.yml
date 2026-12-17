@@ -1,0 +1,103 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    container: debian:10-slim
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build and validation dependencies
+        run: |
+          sed -i \
+            -e 's|deb.debian.org/debian|archive.debian.org/debian|g' \
+            -e 's|security.debian.org/debian-security|archive.debian.org/debian-security|g' \
+            /etc/apt/sources.list
+          apt-get -o Acquire::Check-Valid-Until=false update
+          apt-get install -y \
+            autoconf automake build-essential \
+            libboost-all-dev libgmp-dev liblua5.1-0-dev \
+            libmariadb-dev libmariadb-dev-compat libxml2-dev \
+            libxml2-utils lua5.1 php-cli pkg-config rsync
+
+      - name: Validate PHP
+        run: |
+          find thaiswar_bots_www_files -type f -name '*.php' -print0 |
+            xargs -0 -r -n1 php -l
+
+      - name: Validate Lua
+        run: |
+          find thaiswar_860_bots_working thaiswar_bots_www_files \
+            -type f -name '*.lua' -print0 |
+            xargs -0 -r -n1 luac5.1 -p
+
+      - name: Validate XML
+        run: |
+          find thaiswar_860_bots_working thaiswar_bots_www_files \
+            -type f -name '*.xml' -print0 |
+            xargs -0 -r -n1 xmllint --noout
+
+      - name: Compile server
+        working-directory: thaiswar_860_bots_working/sources_debian_10
+        run: |
+          autoreconf --force --install
+          bash configure --enable-mysql --enable-warsystem-conf
+          make -j2 CXXFLAGS="-std=gnu++11 -O2 -pthread"
+
+      - name: Package release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir -p dist/server/bin dist/website
+          cp thaiswar_860_bots_working/sources_debian_10/theforgottenserver \
+            dist/server/bin/
+          cp thaiswar_860_bots_working/config.lua dist/server/
+          rsync -a \
+            --exclude='/data/logs/***' \
+            --exclude='*.s3db' \
+            thaiswar_860_bots_working/data \
+            thaiswar_860_bots_working/mods \
+            thaiswar_860_bots_working/schemas \
+            dist/server/
+          rsync -a \
+            --exclude='/cache/DONT_EDIT_*.txt' \
+            --exclude='/cache/*.log' \
+            thaiswar_bots_www_files/ dist/website/
+          tar -czf dist/thaiswar-server-linux-x86_64.tar.gz \
+            -C dist/server .
+          tar -czf dist/thaiswar-website.tar.gz -C dist/website .
+
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: release-assets
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: dist
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz \
+            --generate-notes --verify-tag
