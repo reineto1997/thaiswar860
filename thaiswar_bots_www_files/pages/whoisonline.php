@@ -41,13 +41,23 @@ if(isset($_REQUEST['order']))
 	elseif($_REQUEST['order'] == 'vocation')
 		$orderby = 'vocation';
 }
-$players_online_data = $SQL->query('SELECT ' . $SQL->tableName('accounts') . '.' . $SQL->fieldName('flag') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('name') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('vocation') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('kills') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('deaths') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('assists') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('tmp_kills') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('tmp_deaths') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('tmp_assists') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('promotion') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('level') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('skull') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('looktype') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('lookaddons') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('lookhead') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('lookbody') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('looklegs') . ', ' . $SQL->tableName('players') . '.' . $SQL->fieldName('lookfeet') . ' FROM ' . $SQL->tableName('accounts') . ', ' . $SQL->tableName('players') . ' WHERE ' . $SQL->tableName('players') . '.' . $SQL->fieldName('world_id') . ' = ' . $SQL->quote($world_id) . ' AND ' . $SQL->tableName('players') . '.' . $SQL->fieldName('online') . ' = ' . $SQL->quote(1) . ' AND ' . $SQL->tableName('accounts') . '.' . $SQL->fieldName('id') . ' = ' . $SQL->tableName('players') . '.' . $SQL->fieldName('account_id') . ' ORDER BY ' . $SQL->fieldName($orderby))->fetchAll();
+$players_table = $SQL->tableName('players');
+$storage_table = $SQL->tableName('player_storage');
+$bot_marker = 'EXISTS (SELECT 1 FROM ' . $storage_table . ' AS `bot_storage` WHERE `bot_storage`.' . $SQL->fieldName('player_id') . ' = ' . $players_table . '.' . $SQL->fieldName('id') . ' AND `bot_storage`.' . $SQL->fieldName('key') . ' = 59432 AND `bot_storage`.' . $SQL->fieldName('value') . ' = ' . $SQL->quote('1') . ')';
+$players_online_data = $SQL->query('SELECT ' . $SQL->tableName('accounts') . '.' . $SQL->fieldName('flag') . ', ' . $players_table . '.' . $SQL->fieldName('name') . ', ' . $players_table . '.' . $SQL->fieldName('vocation') . ', ' . $players_table . '.' . $SQL->fieldName('kills') . ', ' . $players_table . '.' . $SQL->fieldName('deaths') . ', ' . $players_table . '.' . $SQL->fieldName('assists') . ', ' . $players_table . '.' . $SQL->fieldName('tmp_kills') . ', ' . $players_table . '.' . $SQL->fieldName('tmp_deaths') . ', ' . $players_table . '.' . $SQL->fieldName('tmp_assists') . ', ' . $players_table . '.' . $SQL->fieldName('promotion') . ', ' . $players_table . '.' . $SQL->fieldName('level') . ', ' . $players_table . '.' . $SQL->fieldName('skull') . ', ' . $players_table . '.' . $SQL->fieldName('looktype') . ', ' . $players_table . '.' . $SQL->fieldName('lookaddons') . ', ' . $players_table . '.' . $SQL->fieldName('lookhead') . ', ' . $players_table . '.' . $SQL->fieldName('lookbody') . ', ' . $players_table . '.' . $SQL->fieldName('looklegs') . ', ' . $players_table . '.' . $SQL->fieldName('lookfeet') . ', ' . $bot_marker . ' AS ' . $SQL->fieldName('is_bot') . ' FROM ' . $SQL->tableName('accounts') . ', ' . $players_table . ' WHERE ' . $players_table . '.' . $SQL->fieldName('world_id') . ' = ' . $SQL->quote($world_id) . ' AND ' . $players_table . '.' . $SQL->fieldName('online') . ' = ' . $SQL->quote(1) . ' AND ' . $SQL->tableName('accounts') . '.' . $SQL->fieldName('id') . ' = ' . $players_table . '.' . $SQL->fieldName('account_id') . ' ORDER BY ' . $SQL->fieldName($orderby))->fetchAll();
 $number_of_players_online = 0;
+$number_of_bots_online = 0;
 $vocations_online_count = array(0,0,0,0,0); // change it if you got more then 5 vocations
 $players_rows = '';
 
 foreach($players_online_data as $player)
 {
+	if((int) $player['is_bot'] === 1)
+	{
+		$number_of_bots_online++;
+		continue;
+	}
+
 	$vocations_online_count[$player['vocation']] += 1;
 	$bgcolor = (($number_of_players_online++ % 2 == 1) ?  $config['site']['darkborder'] : $config['site']['lightborder']);
 	$skull = '';
@@ -63,13 +73,15 @@ foreach($players_online_data as $player)
 }		
 if($number_of_players_online == 0)
 {
-	//server status - server empty
-	$main_content .= '<TABLE BORDER=0 CELLSPACING=1 CELLPADDING=4 WIDTH=100%><TR BGCOLOR="'.$config['site']['vdarkborder'].'"><TD CLASS=white><B>Server Status</B></TD></TR><TR BGCOLOR='.$config['site']['darkborder'].'><TD><TABLE BORDER=0 CELLSPACING=1 CELLPADDING=1><TR><TD>Currently no one is playing on <b>'.htmlspecialchars($config['site']['worlds'][$world_id]).'</b>.</TD></TR></TABLE></TD></TR></TABLE><BR>';
+	$status_message = 'No human-controlled characters are online on <b>' . htmlspecialchars($config['site']['worlds'][$world_id]) . '</b>.';
+	if($number_of_bots_online > 0)
+		$status_message .= ' <b>' . $number_of_bots_online . '</b> server-controlled bot characters are online and counted separately.';
+	$main_content .= '<TABLE BORDER=0 CELLSPACING=1 CELLPADDING=4 WIDTH=100%><TR BGCOLOR="'.$config['site']['vdarkborder'].'"><TD CLASS=white><B>Server Status</B></TD></TR><TR BGCOLOR='.$config['site']['darkborder'].'><TD><TABLE BORDER=0 CELLSPACING=1 CELLPADDING=1><TR><TD>' . $status_message . '</TD></TR></TABLE></TD></TR></TABLE><BR>';
 }
 else
 {
-	//server status - someone is online
-	$main_content .= '<TABLE BORDER=0 CELLSPACING=1 CELLPADDING=4 WIDTH=100%><TR BGCOLOR="'.$config['site']['vdarkborder'].'"><TD CLASS=white><B>Server Status</B></TD></TR><TR BGCOLOR='.$config['site']['darkborder'].'><TD><TABLE BORDER=0 CELLSPACING=1 CELLPADDING=1><TR><TD>Currently '.$number_of_players_online.' players are online - <b>'.$config['status']['serverStatus_players'] .' ' . (($config['status']['serverStatus_players']  > 1) ? 'are' : 'is') . ' active</b> and <b>'.($number_of_players_online-$config['status']['serverStatus_players']).' ' . (($number_of_players_online-$config['status']['serverStatus_players']  > 1) ? 'are' : 'is') . ' AFK</b> on <b>'.htmlspecialchars($config['site']['worlds'][$world_id]).'</b>.</TD></TR></TABLE></TD></TR></TABLE><BR>';
+	$status_message = 'Currently <b>' . $number_of_players_online . '</b> human-controlled characters and <b>' . $number_of_bots_online . '</b> server-controlled bot characters are online on <b>' . htmlspecialchars($config['site']['worlds'][$world_id]) . '</b>. Bots are counted separately and are not listed as players below.';
+	$main_content .= '<TABLE BORDER=0 CELLSPACING=1 CELLPADDING=4 WIDTH=100%><TR BGCOLOR="'.$config['site']['vdarkborder'].'"><TD CLASS=white><B>Server Status</B></TD></TR><TR BGCOLOR='.$config['site']['darkborder'].'><TD><TABLE BORDER=0 CELLSPACING=1 CELLPADDING=1><TR><TD>' . $status_message . '</TD></TR></TABLE></TD></TR></TABLE><BR>';
 
 
 	$main_content .= '<table width="200" cellspacing="1" cellpadding="0" border="0" align="center">

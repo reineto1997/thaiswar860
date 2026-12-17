@@ -43,7 +43,29 @@ jobs:
               fwrite(STDERR, "No tables visible through the website DB credentials\n");
               exit(1);
             }
+            $db->exec("UPDATE players SET online = 1 WHERE id IN (2, 11)");
+            $humanCount = $db->query(
+              "SELECT COUNT(*) FROM players p
+               WHERE p.id IN (2, 11) AND p.online = 1
+                 AND NOT EXISTS (
+                   SELECT 1 FROM player_storage s
+                   WHERE s.player_id = p.id AND s.key = 59432 AND s.value = \"1\"
+                 )"
+            )->fetchColumn();
+            $botCount = $db->query(
+              "SELECT COUNT(*) FROM players p
+               WHERE p.id IN (2, 11) AND p.online = 1
+                 AND EXISTS (
+                   SELECT 1 FROM player_storage s
+                   WHERE s.player_id = p.id AND s.key = 59432 AND s.value = \"1\"
+                 )"
+            )->fetchColumn();
+            if ((int) $humanCount !== 1 || (int) $botCount !== 1) {
+              fwrite(STDERR, "Bot storage marker did not separate human and bot fixtures\n");
+              exit(1);
+            }
             echo "MariaDB import and PDO access succeeded for " . count($tables) . " tables\n";
+            echo "Online list separates 1 human character from 1 bot character\n";
           '
 
   build:

@@ -92,6 +92,12 @@ O dump inicial contém contas antigas de teste e dados de exemplo. Use essa
 instalação apenas localmente; não reutilize os dados ou senhas em outro servidor
 e não publique o site ou as portas do jogo na internet.
 
+Na página **Who is Online**, os personagens controlados pelos scripts aparecem
+em uma contagem separada e não são misturados à lista de jogadores humanos. O
+quadro **Best Fraggers Online** também mostra apenas personagens humanos. Isso
+altera somente a apresentação do site; a contagem do protocolo do servidor não
+é mascarada.
+
 ### Problemas comuns
 
 - **`Permission denied` ou erro do `sudo`:** execute os comandos no Ubuntu/WSL
